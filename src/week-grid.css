@@ -1,6 +1,6 @@
 /* The league week grid (Schedule > Week): 32 teams down the side, today and the next six days across. */
 .wk { display: grid; gap: 10px; min-width: 0; }
-.wk-sub { margin: 0; color: var(--text-2); font-size: .8125rem; }
+.wk-sub { margin: 0; flex: 1 1 260px; color: var(--text-2); font-size: .8125rem; }
 .wk-scroll { position: relative; max-height: min(78dvh, 1100px); overflow: auto; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface-4, var(--surface-3)); scrollbar-width: thin; overscroll-behavior: contain; }
 .wk-scroll:focus-visible { outline: 3px solid var(--mint-5, #7fdec1); outline-offset: 2px; }
 .wk-table { width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -31,3 +31,9 @@
 .wk-legend i { display: inline-block; width: 12px; height: 4px; margin: 0 4px 2px 8px; border-radius: 2px; background: var(--line-3); }
 .wk-legend i.W { background: #2fbf6a; } .wk-legend i.OTL { background: #e0a030; } .wk-legend i.L { background: #e0566e; } .wk-legend i.up { background: #6a7381; } .wk-legend i.live { background: #ff5a6a; }
 @media (max-width: 700px) { .wk-rec, .wk-rec-h { display: none; } .wk-table { min-width: 800px; } .wk-scroll { max-height: 70dvh; } }
+.wk-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.wk-save { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-3); border-radius: 12px; background: var(--surface-5); color: var(--text-6); font: inherit; font-weight: 800; cursor: pointer; }
+.wk-save:hover:not(:disabled) { border-color: var(--mint-5, #7fdec1); } .wk-save:disabled { opacity: .6; cursor: progress; }
+.wk-err { margin: 0; color: #ffb3bb; font-size: .8125rem; }
+.wk-table tr.pinned .wk-team { box-shadow: inset 4px 0 0 var(--mint-5, #7fdec1), 6px 0 8px -6px #0008; }
+.wk-table tr.pinned + tr:not(.pinned) > * { border-top: 2px solid var(--line-3); }

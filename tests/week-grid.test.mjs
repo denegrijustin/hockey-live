@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addDays, weekDays, weekGrid } from "../src/lib/week-grid.mjs";
+import { orderTeams, periodTag, chipText, addDays, weekDays, weekGrid } from "../src/lib/week-grid.mjs";
 
 let id = 0;
 const g = (date, home, away, state = "FUT", hs = null, as = null, o = {}) => ({ id: ++id, type: 2, date, start: `${date}T23:00:00Z`, state, home, away, homeScore: hs, awayScore: as, end: "REG", scheduleState: "OK", ...o });
@@ -40,4 +40,31 @@ test("a postponed game is flagged, and two games on one day come out in play ord
   const bos = rows[0].cells;
   assert.equal(bos[1][0].note, "PPD");
   assert.deepEqual(bos[2].map((i) => i.opp), ["EDM", "TOR"]);
+});
+
+test("the grid is ordered with Edmonton, Chicago and Minnesota first, then everyone by code", () => {
+  const t = ["ANA", "CHI", "EDM", "TOR", "MIN", "BOS"].map((id) => ({ id }));
+  assert.deepEqual(orderTeams(t).map((x) => x.id), ["EDM", "CHI", "MIN", "ANA", "BOS", "TOR"]);
+  assert.deepEqual(orderTeams(t, []).map((x) => x.id), ["ANA", "BOS", "CHI", "EDM", "MIN", "TOR"]);
+});
+
+test("a live game says the period with the score, and the clock once the period is on", () => {
+  const live = (g) => ({ opp: "NYR", home: false, status: "live", us: 2, them: 1, note: null, start: "x", game: g });
+  assert.equal(periodTag({ period: 2 }), "2nd");
+  assert.equal(periodTag({ period: 4, periodType: "OT" }), "OT");
+  assert.equal(periodTag({ period: 5, periodType: "OT" }), "2OT");
+  assert.equal(periodTag({ period: 5, periodType: "SO" }), "SO");
+  assert.equal(periodTag({ period: 1, intermission: true }), "1st INT");
+  assert.equal(periodTag({}), "");
+  assert.deepEqual(chipText(live({ period: 2, clock: "12:34" }), () => "7:00 PM"), { matchup: "@ NYR", status: "2–1 · 2nd", clock: "12:34", live: true });
+  assert.equal(chipText(live({ period: 1, intermission: true, clock: "00:00" }), () => "").clock, "");
+  assert.equal(chipText(live({}), () => "").status, "2–1");
+});
+
+test("upcoming and final games keep their time and result, a postponed one says so", () => {
+  const base = { opp: "BOS", home: true, us: 4, them: 2, start: "s", game: {} };
+  assert.equal(chipText({ ...base, status: "upcoming", note: null }, () => "7:00 PM").status, "7:00 PM");
+  assert.equal(chipText({ ...base, status: "final", result: "W", ot: null, note: null }, () => "").status, "W 4–2");
+  assert.equal(chipText({ ...base, status: "final", result: "OTL", us: 2, them: 3, ot: "OT", note: null }, () => "").status, "OTL 2–3 OT");
+  assert.equal(chipText({ ...base, status: "upcoming", note: "PPD" }, () => "x").status, "PPD");
 });

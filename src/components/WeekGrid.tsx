@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Game, Team } from "../types";
-import { weekGrid } from "../lib/week-grid.mjs";
+import { PINNED_TEAMS, chipText, orderTeams, weekGrid } from "../lib/week-grid.mjs";
 import { fmtTime } from "../lib/dates.mjs";
 import { kitFor } from "../lib/kits";
 import { useEtToday } from "../hooks/useEtToday";
@@ -14,8 +14,9 @@ const dayHead = (date: string) => {
   const d = new Date(`${date}T12:00:00Z`);
   return { wd: d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }), md: d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", timeZone: "UTC" }), long: d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) };
 };
-const status = (i: Cell) => (i.note ? i.note : i.status === "upcoming" ? fmtTime(i.start) : i.status === "live" ? `LIVE ${i.us}–${i.them}` : `${i.result ?? ""} ${i.us}–${i.them}${i.ot ? ` ${i.ot}` : ""}`.trim());
-const aria = (i: Cell, team: Team, opp: Team) => `${team.name}, ${i.home ? "home against" : "at"} ${opp.name}, ${i.note ? (i.note === "PPD" ? "postponed" : "off") : i.status === "upcoming" ? fmtTime(i.start) : i.status === "live" ? `live, ${i.us} to ${i.them}` : `${i.result === "W" ? "won" : i.result === "OTL" ? "lost in overtime" : "lost"} ${i.us} to ${i.them}`}. Open Game Center`;
+const status = (i: Cell) => chipText(i as never, fmtTime).status;
+const periodSay = (i: Cell) => { const t = chipText(i as never, fmtTime); const p = t.status.split(" · ")[1]; return p ? `, ${p}${t.clock ? ` ${t.clock} left` : ""}` : ""; };
+const aria = (i: Cell, team: Team, opp: Team) => `${team.name}, ${i.home ? "home against" : "at"} ${opp.name}, ${i.note ? (i.note === "PPD" ? "postponed" : "off") : i.status === "upcoming" ? fmtTime(i.start) : i.status === "live" ? `live, ${i.us} to ${i.them}${periodSay(i)}` : `${i.result === "W" ? "won" : i.result === "OTL" ? "lost in overtime" : "lost"} ${i.us} to ${i.them}`}. Open Game Center`;
 
 /**
  * The whole league for a week: every team down the side, today and the next six days across, the game each team plays in each cell (opponent, home or away, the time
@@ -23,14 +24,29 @@ const aria = (i: Cell, team: Team, opp: Team) => `${team.name}, ${i.home ? "home
  */
 export function WeekGrid({ games, teams, table, onOpen }: { games: Game[]; teams: Team[]; table?: Record<string, any>; onOpen: (g: Game) => void }) {
   const today = useEtToday();
-  const sorted = useMemo(() => [...teams].sort((a, b) => a.id.localeCompare(b.id)), [teams]);
+  const sorted = useMemo(() => orderTeams(teams), [teams]);
+  const [saving, setSaving] = useState<"" | "busy" | "done" | "error">("");
   const { days, rows } = useMemo(() => weekGrid(games, sorted, today) as Grid, [games, sorted, today]);
   const teamOf = (id: string) => teams.find((t) => t.id === id) ?? ({ id, name: id } as Team);
   const total = useMemo(() => new Set(rows.flatMap((r) => r.cells.flat().map((i) => i.id))).size, [rows]);
   const first = dayHead(days[0]), last = dayHead(days[6]);
+  const save = async () => {
+    setSaving("busy");
+    try {
+      const { weekGridImage, saveJpeg } = await import("../lib/week-grid-image");
+      const blob = await weekGridImage({ days, rows, pinned: PINNED_TEAMS, time: fmtTime, title: `NHL schedule · ${first.wd} ${first.md} – ${last.wd} ${last.md}`, record: (id) => { const s = table?.[id]; return s ? `${s.w}-${s.l}-${s.ot}` : ""; } });
+      const r = await saveJpeg(blob, `nhl-week-${days[0]}.jpg`);
+      setSaving(r === "cancelled" ? "" : "done");
+    } catch { setSaving("error"); }
+  };
   return (
     <div className="wk" data-testid="week-grid">
-      <p className="wk-sub">Today and the next six days ({first.wd} {first.md} to {last.wd} {last.md}) · {total} {total === 1 ? "game" : "games"} · tap a game for its Game Center</p>
+      <div className="wk-bar">
+        <p className="wk-sub">Today and the next six days ({first.wd} {first.md} to {last.wd} {last.md}) · {total} {total === 1 ? "game" : "games"} · tap a game for its Game Center · Edmonton, Chicago and Minnesota are pinned to the top</p>
+        <button type="button" className="wk-save" onClick={save} disabled={saving === "busy"} data-testid="week-save">{saving === "busy" ? "Making image…" : "Save as JPG"}</button>
+      </div>
+      <p className="sr-only" role="status">{saving === "done" ? "Image saved" : saving === "error" ? "Could not make the image" : ""}</p>
+      {saving === "error" && <p className="wk-err">Couldn't make the image. Try again.</p>}
       <div className="wk-scroll" tabIndex={0} role="region" aria-label="Week schedule, scrolls sideways on a narrow screen">
         <table className="wk-table">
           <caption className="sr-only">Every team's games for today and the next six days</caption>
@@ -45,7 +61,7 @@ export function WeekGrid({ games, teams, table, onOpen }: { games: Game[]; teams
             {rows.map(({ team, cells }) => {
               const s = table?.[team.id];
               return (
-                <tr key={team.id} data-team={team.id}>
+                <tr key={team.id} data-team={team.id} className={PINNED_TEAMS.includes(team.id) ? "pinned" : undefined}>
                   <th scope="row" className="wk-team"><TeamLogo id={team.id} size={24} /><b title={team.name}>{team.id}</b><FavoriteMark id={team.id} sr /></th>
                   <td className="wk-rec">{s ? `${s.w}-${s.l}-${s.ot}` : "–"}</td>
                   {cells.map((cell, k) => (

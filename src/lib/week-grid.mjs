@@ -34,3 +34,34 @@ export function weekGrid(games, teams, today) {
   for (const row of byTeam.values()) for (const cell of row) cell.sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
   return { days, rows: teams.map((team) => ({ team, cells: byTeam.get(team.id) })) };
 }
+
+/** Teams pinned to the top of the grid, in this order. */
+export const PINNED_TEAMS = ["EDM", "CHI", "MIN"];
+
+/** The pinned teams first (in `pins` order), then everyone else by code. */
+export function orderTeams(teams, pins = PINNED_TEAMS) {
+  const rank = (id) => { const k = pins.indexOf(id); return k < 0 ? pins.length : k; };
+  return [...teams].sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
+}
+
+const ORD = ["", "1st", "2nd", "3rd"];
+/** Where a live game is: "2nd", "OT", "2OT", "SO", and "2nd INT" between periods. */
+export function periodTag(g) {
+  const n = g.period;
+  if (typeof n !== "number" || n < 1) return "";
+  const t = g.periodType;
+  const base = t === "SO" ? "SO" : t === "OT" || n > 3 ? (n <= 4 ? "OT" : `${n - 3}OT`) : ORD[n];
+  return g.intermission ? `${base} INT` : base;
+}
+
+/**
+ * What a cell says about a game, as two short lines: the matchup ("vs BOS" / "@ NYR") and the status (the time, "LIVE" with period and score, or the result).
+ * `time` formats a start time, so the caller picks the viewer's time zone.
+ */
+export function chipText(i, time) {
+  const matchup = `${i.home ? "vs" : "@"} ${i.opp}`;
+  if (i.note) return { matchup, status: i.note, live: false };
+  if (i.status === "live") return { matchup, status: [`${i.us ?? 0}–${i.them ?? 0}`, periodTag(i.game)].filter(Boolean).join(" · "), clock: !i.game.intermission && i.game.clock ? i.game.clock : "", live: true };
+  if (i.status === "final") return { matchup, status: `${i.result ?? ""} ${i.us}–${i.them}${i.ot ? ` ${i.ot}` : ""}`.trim(), live: false };
+  return { matchup, status: time(i.start), live: false };
+}

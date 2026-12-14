@@ -14,6 +14,7 @@ import { TeamLogo } from "./TeamLogo";
 import { kitFor } from "../lib/kits";
 import { LOGO_SIZE } from "./GameCardView";
 import { TeamLink } from "./TeamProfile";
+import { WeekGrid } from "./WeekGrid";
 
 const GameOverlay = lazy(() => import("./GameOverlay").then((m) => ({ default: m.GameOverlay })));
 type Item = ReturnType<typeof sideOf>;
@@ -42,7 +43,7 @@ interface Props { games: Game[]; teams: Team[]; defaultTeam?: string; analysis: 
 export function TeamSchedule({ games, teams, defaultTeam, analysis, baseline, baselineTable, sourceSeason }: Props) {
   const [teamId, setTeamId] = useState(defaultTeam && teams.some((t) => t.id === defaultTeam) ? defaultTeam : teams[0]?.id);
   useTimeKey();
-  const [mode, setMode] = useState<"list" | "calendar">("calendar");
+  const [mode, setMode] = useState<"list" | "calendar" | "week">("calendar");
   const [filter, setFilter] = useState<Filter>("all");
   const today = useEtToday();
   const team = teams.find((t) => t.id === teamId)!;
@@ -102,7 +103,7 @@ export function TeamSchedule({ games, teams, defaultTeam, analysis, baseline, ba
 
   return (
     <section ref={root} className="team-schedule" aria-label="Team schedule" data-mode={mode} style={{ ["--ts-a" as never]: colors.accent, ["--ts-d" as never]: colors.deep } as never}>
-      <header className="tsb" data-mode={mode}>
+      {mode !== "week" && <header className="tsb" data-mode={mode}>
         <span className="tsb-slash" aria-hidden="true" />
         <TeamLogo id={team.id} size={96} eager />
         <h1 className="tsb-name"><span className="tsb-city">{cityOf(team)}</span> <span className="tsb-nick">{nickOf(team)}</span></h1>
@@ -112,17 +113,18 @@ export function TeamSchedule({ games, teams, defaultTeam, analysis, baseline, ba
           <TeamLink id={team.id} className="tsb-prof">{team.short} profile <Icon name="chevron" size={16} /></TeamLink>
         </div>
         <FavoriteStar id={team.id} name={team.name} className="tsb-fav" />
-      </header>
+      </header>}
       <div className="ts-tools">
-        <label className="ts-pick"><span className="sr-only">Team</span>
+        {mode !== "week" && <label className="ts-pick"><span className="sr-only">Team</span>
           <select value={teamId} onChange={(e) => { setTeamId(e.target.value); setFilter("all"); }} aria-label="Team">
             {[...teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-        </label>
+        </label>}
         <div className="ts-row2">
           <div className="ts-seg" role="group" aria-label="View">
             <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>List</button>
             <button type="button" aria-pressed={mode === "calendar"} onClick={() => setMode("calendar")}>Calendar</button>
+            <button type="button" aria-pressed={mode === "week"} onClick={() => setMode("week")}>Week</button>
           </div>
           {mode === "list" && (
             <div className="ts-filters" role="group" aria-label="Show games">
@@ -134,7 +136,9 @@ export function TeamSchedule({ games, teams, defaultTeam, analysis, baseline, ba
         </div>
       </div>
 
-      {mode === "list" ? (
+      {mode === "week" ? (
+        <WeekGrid games={games} teams={teams} table={analysis?.table} onOpen={open} />
+      ) : mode === "list" ? (
         <>
           {shown.length ? <ol className="ts-list" data-testid="ts-list">{shown.map(card)}</ol> : <p className="ts-empty">No games here yet.</p>}
         </>

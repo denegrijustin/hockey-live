@@ -1,0 +1,33 @@
+/* The league week grid (Schedule > Week): 32 teams down the side, today and the next six days across. */
+.wk { display: grid; gap: 10px; min-width: 0; }
+.wk-sub { margin: 0; color: var(--text-2); font-size: .8125rem; }
+.wk-scroll { position: relative; max-height: min(78dvh, 1100px); overflow: auto; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface-4, var(--surface-3)); scrollbar-width: thin; overscroll-behavior: contain; }
+.wk-scroll:focus-visible { outline: 3px solid var(--mint-5, #7fdec1); outline-offset: 2px; }
+.wk-table { width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.wk-table th, .wk-table td { padding: 4px 5px; border-bottom: 1px solid var(--line-1); text-align: center; vertical-align: middle; }
+.wk-table thead th { position: sticky; top: 0; z-index: 3; background: var(--surface-6, var(--surface-5)); color: var(--text-5); font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; border-bottom: 2px solid var(--line-3); padding: 8px 5px; }
+.wk-day b { display: block; font-size: .8125rem; } .wk-day small { display: block; margin-top: 1px; color: var(--text-2); font-size: .6875rem; font-weight: 600; letter-spacing: 0; }
+.wk-day.today { color: var(--mint-5, #7fdec1); box-shadow: inset 0 -3px 0 var(--mint-5, #7fdec1); }
+.wk-team-h, .wk-team { position: sticky; left: 0; z-index: 2; text-align: left !important; background: var(--surface-5); }
+.wk-table thead .wk-team-h { z-index: 4; background: var(--surface-6, var(--surface-5)); }
+.wk-team { display: table-cell; min-width: 92px; white-space: nowrap; box-shadow: 6px 0 8px -6px #0008; }
+.wk-team .team-logo { display: inline-block; vertical-align: middle; margin-right: 8px; }
+.wk-team b { vertical-align: middle; color: var(--text-6); font-size: .9375rem; font-weight: 800; letter-spacing: .02em; }
+.wk-rec, .wk-rec-h { min-width: 70px; color: var(--text-3); font-size: .75rem; white-space: nowrap; }
+.wk-cell { min-width: 104px; height: 52px; }
+.wk-cell.today { background: color-mix(in srgb, var(--mint-5, #7fdec1) 7%, transparent); }
+.wk-none { color: var(--text-1); opacity: .45; }
+.wk-chip { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 2px 0; padding: 3px 8px 3px 5px; border: 1px solid #ffffff2e; border-left: 4px solid var(--wk-c, #6a7381); border-radius: 9px; cursor: pointer; text-align: left; font: inherit; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wk-c) 62%, #0b1220), color-mix(in srgb, var(--wk-c) 40%, #070b14)); }
+.wk-chip:hover { border-color: #ffffff80; } .wk-chip:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.wk-chip .team-logo { flex: none; border-radius: 6px; background: #fff; padding: 1px; }
+.wk-t { display: grid; min-width: 0; line-height: 1.12; }
+.wk-t b { font-size: .8125rem; font-weight: 850; letter-spacing: .01em; white-space: nowrap; } .wk-t em { font-style: normal; font-weight: 600; opacity: .8; }
+.wk-t small { font-size: .6875rem; font-weight: 700; color: #ffffffd9; white-space: nowrap; }
+.wk-chip.final.r-W { box-shadow: inset 0 -3px 0 #2fbf6a; } .wk-chip.final.r-L { box-shadow: inset 0 -3px 0 #e0566e; } .wk-chip.final.r-OTL { box-shadow: inset 0 -3px 0 #e0a030; }
+.wk-chip.live { box-shadow: 0 0 0 2px #ff5a6a; } .wk-chip.live small { color: #ffb3bb; }
+.wk-chip.off { opacity: .6; } .wk-chip.off small { color: #ffd23f; }
+.wk-legend { margin: 0; color: var(--text-2); font-size: .75rem; line-height: 1.8; }
+.wk-legend i { display: inline-block; width: 12px; height: 4px; margin: 0 4px 2px 8px; border-radius: 2px; background: var(--line-3); }
+.wk-legend i.W { background: #2fbf6a; } .wk-legend i.OTL { background: #e0a030; } .wk-legend i.L { background: #e0566e; } .wk-legend i.up { background: #6a7381; } .wk-legend i.live { background: #ff5a6a; }
+@media (max-width: 700px) { .wk-rec, .wk-rec-h { display: none; } .wk-table { min-width: 800px; } .wk-scroll { max-height: 70dvh; } }

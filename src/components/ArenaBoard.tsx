@@ -26,8 +26,8 @@ function clockOf(game: Game, st: Status): [string, string] {
  * The home team's arena scoreboard: the arena's own artwork (or one drawn in the team's colours), with the real score, clock and numbers laid over
  * the strip and side tables the artwork draws. The score strip is the button that opens the Game Center; the numbers under the picture are the board's stat lines.
  */
-export function ArenaBoard({ game, away, home, st, name, onOpen, scored, ranks, winner, hasScore, stats }: {
-  game: Game; away: Team; home: Team; st: Status; name: string; onOpen: (g: Game) => void; scored?: { away?: boolean; home?: boolean } | null;
+export function ArenaBoard({ game, away, home, st, name, onOpen, scored, ranks, winner, hasScore, stats, gc }: {
+  game: Game; away: Team; home: Team; st: Status; name: string; onOpen?: (g: Game) => void; /** Inside the Game Center: no button (it is already open), and the scores carry the Game Center test ids. */ gc?: boolean; scored?: { away?: boolean; home?: boolean } | null;
   ranks?: Record<string, any> | null; winner: "home" | "away" | null; hasScore: boolean; stats: Stats;
 }) {
   const art = boardFor(home.id);
@@ -41,16 +41,21 @@ export function ArenaBoard({ game, away, home, st, name, onOpen, scored, ranks, 
           <b>{t.id}</b>
           <small>{stats?.pp === side ? <i className="jb-pp">POWER PLAY</i> : side === "home" ? "HOME" : "AWAY"}{rank && <span className="sb-rank" title={rankTitle(rank)}>#{rank.league}</span>}</small>
         </span>
-        <span className={`sb-score jb-score${scored?.[side] ? " scored" : ""}`}><span className="ts-num">{hasScore ? score : ""}</span></span>
+        <span className={`sb-score jb-score${scored?.[side] ? " scored" : ""}`} data-testid={gc && hasScore ? "gc-score" : undefined}><span className="ts-num">{hasScore ? score : ""}</span></span>
       </span>
     );
   };
-  const ribbon = (
-    <button type="button" className="sb-main jb-ribbon" aria-haspopup="dialog" aria-label={name} title="Open the Game Center" onClick={() => onOpen(game)} style={art ? at(art.ribbon) : undefined}>
+  const strip = (
+    <>
       {team(away, "away", game.awayScore)}
       <span className={`jb-clock${st.live ? " is-live" : ""}`}><b>{big}</b><small>{small}</small></span>
       {team(home, "home", game.homeScore)}
-    </button>
+    </>
+  );
+  const ribbon = onOpen ? (
+    <button type="button" className="sb-main jb-ribbon" aria-haspopup="dialog" aria-label={name} title="Open the Game Center" onClick={() => onOpen(game)} style={art ? at(art.ribbon) : undefined}>{strip}</button>
+  ) : (
+    <div className="sb-main jb-ribbon" role="group" aria-label={name} style={art ? at(art.ribbon) : undefined}>{strip}</div>
   );
   // the artwork's side tables: real numbers instead of its made-up ones (the home side's line first, then the visitors')
   const panel = (i: number, n: number) => {

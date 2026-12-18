@@ -8,6 +8,9 @@ import { fmtDay, fmtTime } from "../../lib/dates.mjs";
 import { finished } from "../../lib/model.mjs";
 import { useGameCenter } from "./GameCenterContext";
 import { goalsOf, periodLabel } from "./gcFormat";
+import { ArenaBoard } from "../ArenaBoard";
+import { arenaOf, boardStats } from "../../lib/arena-boards.mjs";
+import type { Game } from "../../types";
 
 const STATE_TEXT: Record<string, string> = {
   upcoming: "Scheduled", live: "Live", intermission: "Intermission", final: "Final",
@@ -57,35 +60,40 @@ export function GameHeader({ home, away, ranks, records, watch }: {
     }
     return { cols, rows, soCol };
   }, [shown, feed, plays, src, live, so, past, away, home]);
-  const sub = [src.venue || null, !shown && src.start ? `Puck drop ${fmtTime(src.start, { withZone: true })} · ${fmtDay(src.start, { long: true })}` : null].filter(Boolean).join(" · ");
+  const hasScore = !status.upcoming && status.kind !== "postponed" && status.kind !== "cancelled" && src.awayScore != null && src.homeScore != null;
+  const winner = status.final && hasScore && src.homeScore !== src.awayScore ? (src.homeScore! > src.awayScore! ? "home" : "away") : null;
+  const boardStatus = { ...status, live: live || status.live, final: past, upcoming: status.upcoming };
+  const stats = useMemo(() => boardStats(feed, src as Game), [feed, src]);
+  // the board names the home arena itself, so the venue line only says something when the game is somewhere else
+  const venue = src.venue && (!shown || src.venue.trim().toLowerCase() !== String(arenaOf(home.id) ?? "").trim().toLowerCase()) ? src.venue : null;
+  const sub = [venue, !shown && src.start ? `Puck drop ${fmtTime(src.start, { withZone: true })} · ${fmtDay(src.start, { long: true })}` : null].filter(Boolean).join(" · ");
   return (
     <header className="gc-header gx" data-testid="gc-header" data-state={kind}>
-      <div className="dialog-matchup gx-banner">
+      <div className="gc-board">
+        <ArenaBoard gc game={src as Game} away={away} home={home} st={boardStatus as never} name={`${away.name} at ${home.name}`} ranks={ranks} winner={winner} hasScore={hasScore} stats={stats} />
+      </div>
+      <div className="dialog-matchup gm">
         {[away, home].map((t, i) => (
-          <div className={`dialog-team gx-team ${i === 0 ? "gx-away" : "gx-home"}`} key={t.id}>
-            <TeamLogo id={t.id} size={92} eager />
+          <div className={`dialog-team gm-team ${i === 0 ? "gm-away" : "gm-home"}`} key={t.id}>
+            <TeamLogo id={t.id} size={40} eager />
             <div>
               <h3>{t.name}</h3>
               {records?.[t.id] && <span className="gx-rec">{records[t.id]}</span>}
               {ranks?.[t.id] && <span className="gx-rank">{rankLine(ranks[t.id], true)}</span>}
             </div>
-            {shown ? (
-              <b data-testid="gc-score" aria-label={`${t.name} ${(i === 0 ? src.awayScore : src.homeScore) ?? "no score"}`}>{(i === 0 ? src.awayScore : src.homeScore) ?? "—"}</b>
-            ) : (
-              <small>{i === 0 ? "AWAY" : "HOME"}</small>
-            )}
+            <small>{i === 0 ? "AWAY" : "HOME"}</small>
           </div>
         ))}
-        <div className="gc-header-meta gx-mid">
-          <span className="gc-pill" data-testid="gc-status" data-state={kind}>
-            <i aria-hidden="true" />{pill}
-          </span>
-          {clock && <span className="gc-clock" data-testid="gc-clock">{clock}</span>}
-          {!shown && game.start && <span className="gx-when"><Icon name="calendar" size={22} />{fmtTime(game.start, { withZone: true })}</span>}
-          {(game.broadcasts?.length ?? 0) > 0 && <span className="tv-network gx-net"><NetworkLogos broadcasts={[...new Set(game.broadcasts)]} game={game} /></span>}
-          {watch && <span className="gx-watch">{watch}</span>}
-          {stale && live && <span className="gc-stale-note">Updating… the last data is older than expected.</span>}
-        </div>
+      </div>
+      <div className="gc-header-meta gm-meta">
+        <span className="gc-pill" data-testid="gc-status" data-state={kind}>
+          <i aria-hidden="true" />{pill}
+        </span>
+        {clock && <span className="gc-clock" data-testid="gc-clock">{clock}</span>}
+        {!shown && game.start && <span className="gx-when"><Icon name="calendar" size={18} />{fmtTime(game.start, { withZone: true })}</span>}
+        {(game.broadcasts?.length ?? 0) > 0 && <span className="tv-network gx-net"><NetworkLogos broadcasts={[...new Set(game.broadcasts)]} game={game} /></span>}
+        {watch && <span className="gx-watch">{watch}</span>}
+        {stale && live && <span className="gc-stale-note">Updating… the last data is older than expected.</span>}
       </div>
       {sub && <p className="gc-sub" data-testid="gc-sub"><Icon name="pin" size={16} />{sub}</p>}
       {line && (

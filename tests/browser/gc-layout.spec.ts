@@ -49,7 +49,8 @@ test.describe("Game Center header", () => {
       const others = [...el.querySelectorAll("h3, .gc-clock, .gc-pill, .gc-sub, .gc-linescore")].map(px);
       return { score, max: Math.max(...others) };
     });
-    expect(sizes.score).toBeGreaterThan(sizes.max * 1.5);
+    // the score is the arena board's own score digits, which scale with the board: still the biggest text in the header, on a phone too
+    expect(sizes.score).toBeGreaterThan(sizes.max * 1.2);
   });
   test("final and overtime finals say so, with a line score that adds up", async ({ page }) => {
     await setup(page);

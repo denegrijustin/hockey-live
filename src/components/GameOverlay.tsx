@@ -206,8 +206,8 @@ export function GameOverlay({
           <GameAnnouncer home={home} away={away} />
           <GameHeader home={home} away={away} ranks={ranks} records={{ [away.id]: recText(away.id), [home.id]: recText(home.id) }} />
           <p className="detail-note dialog-status">
-            {/* the header already carries the date, time and venue for a game that has not started; once it is on or over, the status leads */}
-            {past || live ? <>{fmtDay(game.start, { long: true })} · {past ? `FINAL${game.end !== "REG" ? " / " + game.end : ""}` : `LIVE · ${game.periodType === "OT" ? "OT" : `P${game.period ?? "—"}`} · ${game.intermission ? "Intermission" : (game.clock ?? "Updating")}`} · </> : null}
+            {/* the scoreboard above carries the score, period and clock; this line is the date and how much the game matters */}
+            {past || live ? <>{fmtDay(game.start, { long: true })} · </> : null}
             {analysis.kind}: {analysis.score}/100 · Teams {analysis.teamImportance ?? analysis.score} · League {analysis.leagueImportance ?? analysis.score}
           </p>
           <div className="game-center-actions">

@@ -220,9 +220,10 @@
 }
 /* on a wide screen the board sits beside the matchup, status and line score instead of above them */
 @media (min-width: 1000px) {
-  .gc-header { display: grid; grid-template-columns: minmax(0, 820px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 22px; align-items: start; }
-  .gc-header .gc-board { grid-column: 1; grid-row: 1 / span 5; margin: 0; }
-  .gc-header > :not(.gc-board) { grid-column: 2; }
+  .gc-header { display: grid; grid-template-columns: minmax(0, 820px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 22px; align-items: start; }
+  .gc-header .gc-board { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+  .gc-header > :not(.gc-board):not(.gc-linescore) { grid-column: 2; }
+  .gc-header > .gc-linescore { grid-column: 1 / -1; margin-top: 8px; }
   .gm { grid-template-columns: minmax(0, 1fr); }
   .gm-home { flex-direction: row; text-align: left; }
   .game-dialog .gc-header-meta.gm-meta { justify-content: flex-start; }
